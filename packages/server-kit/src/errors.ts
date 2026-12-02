@@ -177,10 +177,10 @@ export class ProblemFilter implements ExceptionFilter {
     const ctx = getLogContext();
     const requestId = ctx.requestId ?? (req as Request & { id?: string }).id;
     if (problem.status >= 500) {
-      this.logger.error(
-        `${req.method} ${instance} -> ${problem.status} ${problem.code} requestId=${requestId ?? '-'}`,
-        exception instanceof Error ? exception.stack : String(exception),
-      );
+      const line = `${req.method} ${instance} -> ${problem.status} ${problem.code} requestId=${requestId ?? '-'}`;
+      // Expected AppErrors (504 PAYMENT_TIMEOUT, 503 CONCURRENCY_CONFLICT) need no stack.
+      if (exception instanceof AppError) this.logger.warn(line);
+      else this.logger.error(line, exception instanceof Error ? exception.stack : String(exception));
     }
     res.status(problem.status).type(PROBLEM_CONTENT_TYPE).send(JSON.stringify(problem));
   }
