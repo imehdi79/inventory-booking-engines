@@ -30,7 +30,7 @@ describe('error codes', () => {
   });
   it('builds the type URI with the lower-case anchor', () => {
     expect(problemTypeUri('NO_AVAILABILITY')).toBe(
-      'https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#no_availability',
+      'https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#no_availability',
     );
   });
 });

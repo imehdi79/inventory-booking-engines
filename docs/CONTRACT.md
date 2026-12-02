@@ -438,7 +438,7 @@ Shared tests live in `packages/tenancy/test/`: `ten-01-rls-isolation.test.ts`, `
 
 ## 6. Error codes
 
-`ERROR_CODES` in `@repo/contracts` maps code → `{ status, title, description }`; problem `type` = `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#<code in lower case>` (e.g. `#no_availability`, the anchor GitHub gives a `## NO_AVAILABILITY` heading); helper `problemTypeUri(code)` in `@repo/contracts`. `docs/errors.md` is **generated** from `ERROR_CODES` by `packages/contracts/scripts/gen-errors-doc.mjs` (reads the built `dist`, writes one `## CODE` heading per code with status, title and description; root script `pnpm docs:errors`), never hand-edited. `title` = fixed per code, `instance` = request path, `detail` = human sentence, `errors?` = field errors.
+`ERROR_CODES` in `@repo/contracts` maps code → `{ status, title, description }`; problem `type` = `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#<code in lower case>` (e.g. `#no_availability`, the anchor GitHub gives a `## NO_AVAILABILITY` heading); helper `problemTypeUri(code)` in `@repo/contracts`. `docs/errors.md` is **generated** from `ERROR_CODES` by `packages/contracts/scripts/gen-errors-doc.mjs` (reads the built `dist`, writes one `## CODE` heading per code with status, title and description; root script `pnpm docs:errors`), never hand-edited. `title` = fixed per code, `instance` = request path, `detail` = human sentence, `errors?` = field errors.
 
 | Code                     | Status |     | Code                        | Status |
 | ------------------------ | ------ | --- | --------------------------- | ------ |

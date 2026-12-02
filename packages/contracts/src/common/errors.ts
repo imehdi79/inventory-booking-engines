@@ -151,5 +151,5 @@ export const ERROR_CODE_LIST = Object.keys(ERROR_CODES) as [ErrorCode, ...ErrorC
 export const ErrorCodeSchema = z.enum(ERROR_CODE_LIST).meta({ id: 'ErrorCode' });
 
 export function problemTypeUri(code: ErrorCode): string {
-  return `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#${code.toLowerCase()}`;
+  return `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#${code.toLowerCase()}`;
 }

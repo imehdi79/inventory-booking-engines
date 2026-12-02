@@ -145,7 +145,7 @@ describe('auth, /me, demo routes, startup check', () => {
       expect(res.status).toBe(401);
       expect(res.headers['content-type']).toMatch(/^application\/problem\+json/);
       expect(res.body).toEqual({
-        type: 'https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#unauthenticated',
+        type: 'https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#unauthenticated',
         title: 'Authentication required',
         status: 401,
         code: 'UNAUTHENTICATED',

@@ -11,7 +11,7 @@ Stack: Postgres 17 (named volume, not published), both APIs, two one-shot migrat
    - entrypoint: the compose file assumes `websecure`; change the `entrypoints` labels if yours differs.
 3. Clone the repo and create the env file:
    ```bash
-   git clone https://github.com/imehdi79/erp-crs-engines.git && cd erp-crs-engines/infra
+   git clone https://github.com/imehdi79/resume_projects.git && cd resume_projects/infra
    cp .env.prod.example .env.prod && chmod 600 .env.prod
    # fill TRAEFIK_NETWORK, TRAEFIK_CERTRESOLVER and every secret (openssl rand -base64 36)
    ```
@@ -24,7 +24,7 @@ Stack: Postgres 17 (named volume, not published), both APIs, two one-shot migrat
 ## Every later deploy
 
 ```bash
-cd erp-crs-engines/infra && ./deploy.sh
+cd resume_projects/infra && ./deploy.sh
 ```
 
 It pulls, builds the images, starts Postgres, runs both migrations, restarts the APIs, and curls both `/health` endpoints.

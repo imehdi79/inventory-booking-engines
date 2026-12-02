@@ -1,6 +1,6 @@
 # ERP Inventory Engine + Hotel Booking Engine
 
-[![CI](https://github.com/imehdi79/erp-crs-engines/actions/workflows/ci.yml/badge.svg)](https://github.com/imehdi79/erp-crs-engines/actions/workflows/ci.yml)
+[![CI](https://github.com/imehdi79/resume_projects/actions/workflows/ci.yml/badge.svg)](https://github.com/imehdi79/resume_projects/actions/workflows/ci.yml)
 
 An open-source reference implementation of two concurrency-heavy backends in one TypeScript monorepo: an ERP inventory engine (ledger, lots with expiry, reservations, transfers, maker-checker adjustments) and a hotel booking engine (ARI, agency allotments, holds with a TTL, idempotent confirm, an outbox to a mock channel manager). Both enforce their invariants in Postgres (row-level security, constraints, row locks in a fixed order) and prove them with tests.
 

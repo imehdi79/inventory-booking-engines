@@ -90,7 +90,7 @@ describe('server-kit HTTP', () => {
     expect(res.status).toBe(400);
     expect(res.headers['content-type']).toMatch(/^application\/problem\+json/);
     expect(res.body).toMatchObject({
-      type: 'https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#validation_failed',
+      type: 'https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#validation_failed',
       title: 'Validation failed',
       status: 400,
       code: 'VALIDATION_FAILED',

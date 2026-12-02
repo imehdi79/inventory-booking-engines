@@ -8,7 +8,7 @@ Every error response is RFC 9457 problem+json whose `type` links to a heading be
 
 - Status: 400
 - Title: Validation failed
-- Type: `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#validation_failed`
+- Type: `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#validation_failed`
 
 The request body, query or path parameters did not match the schema. The errors member lists each failing field.
 
@@ -16,7 +16,7 @@ The request body, query or path parameters did not match the schema. The errors 
 
 - Status: 400
 - Title: Idempotency-Key required
-- Type: `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#idempotency_key_required`
+- Type: `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#idempotency_key_required`
 
 State-changing POST requests need an Idempotency-Key header of 8 to 128 characters from [A-Za-z0-9_-].
 
@@ -24,7 +24,7 @@ State-changing POST requests need an Idempotency-Key header of 8 to 128 characte
 
 - Status: 401
 - Title: Authentication required
-- Type: `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#unauthenticated`
+- Type: `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#unauthenticated`
 
 The Authorization header is missing, malformed, expired or signed by someone else.
 
@@ -32,7 +32,7 @@ The Authorization header is missing, malformed, expired or signed by someone els
 
 - Status: 401
 - Title: Invalid credentials
-- Type: `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#invalid_credentials`
+- Type: `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#invalid_credentials`
 
 The email and password pair does not match a user.
 
@@ -40,7 +40,7 @@ The email and password pair does not match a user.
 
 - Status: 403
 - Title: Forbidden
-- Type: `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#forbidden`
+- Type: `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#forbidden`
 
 The caller has no role that grants the required permission (in the required scope).
 
@@ -48,7 +48,7 @@ The caller has no role that grants the required permission (in the required scop
 
 - Status: 403
 - Title: Field not writable
-- Type: `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#field_not_writable`
+- Type: `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#field_not_writable`
 
 The body contains a field that none of the caller roles may write. The errors member lists the fields.
 
@@ -56,7 +56,7 @@ The body contains a field that none of the caller roles may write. The errors me
 
 - Status: 404
 - Title: Not found
-- Type: `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#not_found`
+- Type: `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#not_found`
 
 The resource does not exist or is hidden from the caller by row-level security.
 
@@ -64,7 +64,7 @@ The resource does not exist or is hidden from the caller by row-level security.
 
 - Status: 409
 - Title: Invalid state transition
-- Type: `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#invalid_transition`
+- Type: `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#invalid_transition`
 
 The resource is in a state that does not allow this command.
 
@@ -72,7 +72,7 @@ The resource is in a state that does not allow this command.
 
 - Status: 409
 - Title: Request in progress
-- Type: `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#request_in_progress`
+- Type: `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#request_in_progress`
 
 Another request with the same Idempotency-Key is still running. Retry shortly with the same key.
 
@@ -80,7 +80,7 @@ Another request with the same Idempotency-Key is still running. Retry shortly wi
 
 - Status: 422
 - Title: Idempotency-Key reused
-- Type: `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#idempotency_key_reused`
+- Type: `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#idempotency_key_reused`
 
 The key was already used with a different request (method, path, user or body). Use a new key.
 
@@ -88,7 +88,7 @@ The key was already used with a different request (method, path, user or body). 
 
 - Status: 503
 - Title: Concurrency conflict
-- Type: `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#concurrency_conflict`
+- Type: `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#concurrency_conflict`
 
 The transaction hit a serialization failure or deadlock on every retry. The request can be retried.
 
@@ -96,7 +96,7 @@ The transaction hit a serialization failure or deadlock on every retry. The requ
 
 - Status: 500
 - Title: Internal error
-- Type: `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#internal`
+- Type: `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#internal`
 
 Unexpected server error. The request id in the response header identifies the log entry.
 
@@ -104,7 +104,7 @@ Unexpected server error. The request id in the response header identifies the lo
 
 - Status: 409
 - Title: Insufficient stock
-- Type: `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#insufficient_stock`
+- Type: `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#insufficient_stock`
 
 Not enough available (unreserved, unexpired) stock for the requested quantity.
 
@@ -112,7 +112,7 @@ Not enough available (unreserved, unexpired) stock for the requested quantity.
 
 - Status: 422
 - Title: Lot required
-- Type: `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#lot_required`
+- Type: `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#lot_required`
 
 The item is lot-tracked, so the request needs a lot (code and expiry date).
 
@@ -120,7 +120,7 @@ The item is lot-tracked, so the request needs a lot (code and expiry date).
 
 - Status: 422
 - Title: Lot not allowed
-- Type: `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#lot_not_allowed`
+- Type: `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#lot_not_allowed`
 
 The item is not lot-tracked, so the request must not carry a lot.
 
@@ -128,7 +128,7 @@ The item is not lot-tracked, so the request must not carry a lot.
 
 - Status: 422
 - Title: Lot expired
-- Type: `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#lot_expired`
+- Type: `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#lot_expired`
 
 The lot expiry date is in the past, so it cannot be received.
 
@@ -136,7 +136,7 @@ The lot expiry date is in the past, so it cannot be received.
 
 - Status: 409
 - Title: Approver is the requester
-- Type: `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#approver_same_as_requester`
+- Type: `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#approver_same_as_requester`
 
 Maker-checker: an adjustment cannot be approved or rejected by the user who requested it.
 
@@ -144,7 +144,7 @@ Maker-checker: an adjustment cannot be approved or rejected by the user who requ
 
 - Status: 409
 - Title: No availability
-- Type: `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#no_availability`
+- Type: `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#no_availability`
 
 At least one night of the stay has fewer rooms left than requested for this caller.
 
@@ -152,7 +152,7 @@ At least one night of the stay has fewer rooms left than requested for this call
 
 - Status: 409
 - Title: Restriction violated
-- Type: `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#restriction_violated`
+- Type: `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#restriction_violated`
 
 The stay breaks a rate restriction (stop-sell, CTA, CTD or minimum length of stay). The reasons member lists them.
 
@@ -160,7 +160,7 @@ The stay breaks a rate restriction (stop-sell, CTA, CTD or minimum length of sta
 
 - Status: 409
 - Title: Hold expired
-- Type: `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#hold_expired`
+- Type: `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#hold_expired`
 
 The hold ran out before it was confirmed. Make a new hold.
 
@@ -168,7 +168,7 @@ The hold ran out before it was confirmed. Make a new hold.
 
 - Status: 409
 - Title: Capacity below usage
-- Type: `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#capacity_below_usage`
+- Type: `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#capacity_below_usage`
 
 The new capacity or allotment is lower than the rooms already held or sold.
 
@@ -176,7 +176,7 @@ The new capacity or allotment is lower than the rooms already held or sold.
 
 - Status: 422
 - Title: Derived rate plan is read-only
-- Type: `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#derived_rate_plan_read_only`
+- Type: `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#derived_rate_plan_read_only`
 
 Prices and restrictions are stored on the base rate plan only. A derived plan inherits them.
 
@@ -184,7 +184,7 @@ Prices and restrictions are stored on the base rate plan only. A derived plan in
 
 - Status: 402
 - Title: Payment declined
-- Type: `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#payment_declined`
+- Type: `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#payment_declined`
 
 The payment provider declined the charge. Nothing was stored; the hold stays active until it expires.
 
@@ -192,6 +192,6 @@ The payment provider declined the charge. Nothing was stored; the hold stays act
 
 - Status: 504
 - Title: Payment timeout
-- Type: `https://github.com/imehdi79/erp-crs-engines/blob/main/docs/errors.md#payment_timeout`
+- Type: `https://github.com/imehdi79/resume_projects/blob/main/docs/errors.md#payment_timeout`
 
 The payment provider timed out. The charge may have gone through; retry with the same Idempotency-Key and the booking is charged once.
