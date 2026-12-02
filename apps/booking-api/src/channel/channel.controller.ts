@@ -80,7 +80,12 @@ export class ChannelController {
     @Query(new ZodValidationPipe(bookingEndpoints.listChannelEvents.query!)) q: ChannelEventQuery,
   ): Promise<{ items: ChannelEvent[]; nextCursor: string | null }> {
     const tx = currentTx();
-    const before = q.cursor ? BigInt(decodeCursor<{ seq: string }>(q.cursor).seq) : null;
+    const seq = q.cursor ? decodeCursor<{ seq?: unknown }>(q.cursor).seq : null;
+    if (seq !== null && (typeof seq !== 'string' || !/^d+$/.test(seq)))
+      throw new AppError('VALIDATION_FAILED', {
+        errors: [{ path: 'cursor', message: 'Invalid cursor' }],
+      });
+    const before = seq === null ? null : BigInt(seq);
     const rows = await tx
       .select()
       .from(outboxEvents)

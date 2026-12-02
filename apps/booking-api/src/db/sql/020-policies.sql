@@ -83,9 +83,12 @@ DROP POLICY IF EXISTS bookings_delete ON bookings;
 CREATE POLICY bookings_delete ON bookings FOR DELETE
   USING (hotel_org_id = app_current_org() OR agency_org_id = app_current_org());
 DROP POLICY IF EXISTS bookings_insert ON bookings;
+-- The row must name a real contract: this property, its hotel group and this agency.
 CREATE POLICY bookings_insert ON bookings FOR INSERT WITH CHECK (
-  hotel_org_id = app_current_org()
-  OR (agency_org_id = app_current_org() AND app_agency_has_property(property_id)));
+  (hotel_org_id = app_current_org()
+   OR (agency_org_id = app_current_org() AND app_agency_has_property(property_id)))
+  AND EXISTS (SELECT 1 FROM contracts c WHERE c.property_id = bookings.property_id
+              AND c.org_id = bookings.hotel_org_id AND c.agency_org_id = bookings.agency_org_id));
 
 ALTER TABLE booking_nights ENABLE ROW LEVEL SECURITY;
 ALTER TABLE booking_nights FORCE ROW LEVEL SECURITY;
@@ -100,8 +103,11 @@ DROP POLICY IF EXISTS booking_events_select ON booking_events;
 CREATE POLICY booking_events_select ON booking_events FOR SELECT
   USING (hotel_org_id = app_current_org() OR agency_org_id = app_current_org());
 DROP POLICY IF EXISTS booking_events_insert ON booking_events;
+-- An event must belong to a booking the caller can see, with the same two orgs.
 CREATE POLICY booking_events_insert ON booking_events FOR INSERT
-  WITH CHECK (hotel_org_id = app_current_org() OR agency_org_id = app_current_org());
+  WITH CHECK ((hotel_org_id = app_current_org() OR agency_org_id = app_current_org())
+    AND EXISTS (SELECT 1 FROM bookings b WHERE b.id = booking_events.booking_id
+                AND b.hotel_org_id = booking_events.hotel_org_id AND b.agency_org_id = booking_events.agency_org_id));
 
 -- Outbox events belong to the property's hotel group (A-28). An agency session may insert one for a hotel it has a
 -- contract with, but can never read it back (the SELECT policy stays org_id = app_current_org()).

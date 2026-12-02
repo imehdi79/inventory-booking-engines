@@ -162,16 +162,20 @@ export class AriService {
       }
       const missing = nights.filter((n) => !existing.has(n));
       if (set.total !== undefined && missing.length > 0) {
-        await tx.insert(roomNights).values(
-          missing.map((night) => ({
-            orgId: property.orgId,
-            propertyId: property.id,
-            roomTypeId: roomType.id,
-            night,
-            total: set.total as number,
-            stopSell: set.stopSell ?? false,
-          })),
-        );
+        await tx
+          .insert(roomNights)
+          .values(
+            missing.map((night) => ({
+              orgId: property.orgId,
+              propertyId: property.id,
+              roomTypeId: roomType.id,
+              night,
+              total: set.total as number,
+              stopSell: set.stopSell ?? false,
+            })),
+          )
+          // A concurrent update may have created the night since the lock query; apply ours on top (CHECKs still guard usage).
+          .onConflictDoUpdate({ target: [roomNights.roomTypeId, roomNights.night], set: patch });
         missing.forEach((n) => changed.add(n));
       }
     }
@@ -210,19 +214,25 @@ export class AriService {
       // A night without a rate row can only be created together with a price.
       const missing = nights.filter((n) => !have.includes(n));
       if (set.priceMinor !== undefined && missing.length > 0) {
-        await tx.insert(ratePlanNights).values(
-          missing.map((night) => ({
-            orgId: property.orgId,
-            propertyId: property.id,
-            ratePlanId: planId,
-            roomTypeId: roomType.id,
-            night,
-            priceMinor: set.priceMinor as number,
-            minLos: set.minLos ?? 1,
-            cta: set.cta ?? false,
-            ctd: set.ctd ?? false,
-          })),
-        );
+        await tx
+          .insert(ratePlanNights)
+          .values(
+            missing.map((night) => ({
+              orgId: property.orgId,
+              propertyId: property.id,
+              ratePlanId: planId,
+              roomTypeId: roomType.id,
+              night,
+              priceMinor: set.priceMinor as number,
+              minLos: set.minLos ?? 1,
+              cta: set.cta ?? false,
+              ctd: set.ctd ?? false,
+            })),
+          )
+          .onConflictDoUpdate({
+            target: [ratePlanNights.ratePlanId, ratePlanNights.roomTypeId, ratePlanNights.night],
+            set: patch,
+          });
         missing.forEach((n) => changed.add(n));
       }
     }

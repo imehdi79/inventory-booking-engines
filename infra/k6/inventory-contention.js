@@ -51,17 +51,30 @@ function stockRow(token, warehouseId) {
 }
 
 export function setup() {
-  const login = http.post(`${BASE}/auth/login`, JSON.stringify({ email: EMAIL, password: PASSWORD }), hdr());
+  const login = http.post(
+    `${BASE}/auth/login`,
+    JSON.stringify({ email: EMAIL, password: PASSWORD }),
+    hdr(),
+  );
   if (login.status !== 200) fail(`login failed: ${login.status} ${login.body}`);
   const token = login.json('token');
-  const wh = http.get(`${BASE}/warehouses`, hdr(token)).json().find((w) => w.code === WH);
+  const wh = http
+    .get(`${BASE}/warehouses`, hdr(token))
+    .json()
+    .find((w) => w.code === WH);
   if (!wh) fail(`warehouse ${WH} not found`);
   const row = stockRow(token, wh.id);
   // Drain to exactly KEEP available units with one big issue.
   const drain = row.available - KEEP;
-  if (drain < 0) fail(`only ${row.available} available, need at least KEEP=${KEEP}; reset the demo data`);
+  if (drain < 0)
+    fail(`only ${row.available} available, need at least KEEP=${KEEP}; reset the demo data`);
   if (drain > 0) {
-    const body = JSON.stringify({ itemId: row.itemId, warehouseId: wh.id, qty: drain, reference: 'k6-drain' });
+    const body = JSON.stringify({
+      itemId: row.itemId,
+      warehouseId: wh.id,
+      qty: drain,
+      reference: 'k6-drain',
+    });
     const r = http.post(`${BASE}/issues`, body, hdr(token, `k6-drain-${RUN}`));
     if (r.status !== 201) fail(`drain failed: ${r.status} ${r.body}`);
   }
@@ -70,14 +83,20 @@ export function setup() {
 
 export default function (d) {
   const key = `k6-inv-${RUN}-${__VU}-${__ITER}`;
-  const body = JSON.stringify({ itemId: d.itemId, warehouseId: d.warehouseId, qty: 1, reference: 'k6-contention' });
+  const body = JSON.stringify({
+    itemId: d.itemId,
+    warehouseId: d.warehouseId,
+    qty: 1,
+    reference: 'k6-contention',
+  });
   const res = http.post(`${BASE}/issues`, body, hdr(d.token, key));
   if (res.status === 201) {
     successes.add(1);
     // Same key again: must replay the stored response, never post a second movement.
     const replay = http.post(`${BASE}/issues`, body, hdr(d.token, key));
     const ok = check(replay, {
-      'replay is 201 + Idempotent-Replayed': (r) => r.status === 201 && r.headers['Idempotent-Replayed'] === 'true',
+      'replay is 201 + Idempotent-Replayed': (r) =>
+        r.status === 201 && r.headers['Idempotent-Replayed'] === 'true',
     });
     if (!ok) unexpected.add(1);
   } else if (res.status === 409) {
@@ -92,7 +111,8 @@ export function teardown(d) {
   const row = stockRow(d.token, d.warehouseId);
   const want = Math.max(KEEP - ATTEMPTS, 0);
   console.log(`final available=${row.available}, expected=${want}`);
-  if (row.available !== want) console.error('RESULT: FAIL (stock does not match the ledger arithmetic)');
+  if (row.available !== want)
+    console.error('RESULT: FAIL (stock does not match the ledger arithmetic)');
 }
 
 export function handleSummary(data) {

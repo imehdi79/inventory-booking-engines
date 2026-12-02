@@ -29,6 +29,11 @@ export class AllotmentReleaseJob {
 
   async runOnce(): Promise<{ released: number; reconciled: number }> {
     return runJobTx(this.jobsDb, async (tx) => {
+      // One instance releases at a time; others skip this run instead of queueing on the row locks.
+      const gate = await tx.execute<{ ok: boolean }>(
+        sql`SELECT pg_try_advisory_xact_lock(hashtext('booking.allotment-release')) AS ok`,
+      );
+      if (!gate.rows[0]?.ok) return { released: 0, reconciled: 0 };
       const now = this.clock.now();
       const iso = now.toISOString();
       const found = await tx.execute<Candidate>(sql`

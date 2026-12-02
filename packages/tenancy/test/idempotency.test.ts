@@ -3,7 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { requestHash } from '@repo/server-kit';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, hooks, login, seedUsers, USER_CLERK, WH_1 } from './app.js';
-import { startDb, type TestDb } from './support.js';
+import { startDb, type TestDb, WH_2 } from './support.js';
 
 describe('idempotency (CONTRACT 3.4)', () => {
   let db: TestDb;
@@ -103,6 +103,21 @@ describe('idempotency (CONTRACT 3.4)', () => {
     expect((await send(clerk, 'boom-key-000001', body)).status).toBe(500);
     expect(hooks.executions - before).toBe(2);
     expect(await gadgets('boom')).toBe(0);
+  });
+
+  it('hashes the concrete path: one key on two resource ids is 422, never a replay', async () => {
+    const post = (wh: string) =>
+      request(app.getHttpServer())
+        .post(`/gadgets/by-resolver/${wh}`)
+        .set('Authorization', `Bearer ${admin}`)
+        .set('Idempotency-Key', 'path-key-000001')
+        .send({});
+    const first = await post(WH_1);
+    expect(first.status).toBe(200);
+    expect(first.body).toEqual({ ok: true, wh: WH_1 });
+    const second = await post(WH_2);
+    expect(second.status).toBe(422);
+    expect(second.body.code).toBe('IDEMPOTENCY_KEY_REUSED');
   });
 
   it('does not store VALIDATION_FAILED: the client can fix the body and reuse the key', async () => {

@@ -20,7 +20,7 @@ import { addDays, localDate, type AriCell, type AriSet } from '@repo/contracts';
 import { notifyProblem, useIdempotentAction } from '@repo/ui';
 import { call } from '../lib/api';
 import { Empty, ErrorBox, Loading, NoPermission } from '../components/States';
-import { fmtMoney } from '../lib/format';
+import { fmtMoney, toMinor } from '../lib/format';
 import { useCan } from '../lib/session';
 
 const WINDOW = 28;
@@ -272,8 +272,8 @@ function NightEditor({
     const set: AriSet = {};
     if (Number(total) !== cell.total) set.total = Number(total);
     if (stop !== cell.stopSell) set.stopSell = stop;
-    if (price !== '' && Math.round(Number(price) * 100) !== cell.price?.amountMinor) {
-      set.priceMinor = Math.round(Number(price) * 100);
+    if (price !== '' && toMinor(price) !== cell.price?.amountMinor) {
+      set.priceMinor = toMinor(price);
     }
     if (Number(minLos) !== cell.minLos) set.minLos = Number(minLos);
     if (cta !== cell.cta) set.cta = cta;
@@ -358,7 +358,7 @@ function BulkForm({
     if (!rt || !rp) return;
     const set: AriSet = {};
     if (total !== '') set.total = Number(total);
-    if (price !== '') set.priceMinor = Math.round(Number(price) * 100);
+    if (price !== '') set.priceMinor = toMinor(price);
     if (minLos !== '') set.minLos = Number(minLos);
     if (tri(stop) !== undefined) set.stopSell = tri(stop);
     if (tri(cta) !== undefined) set.cta = tri(cta);

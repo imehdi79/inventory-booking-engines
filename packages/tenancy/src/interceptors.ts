@@ -78,7 +78,7 @@ export class TenantRequestInterceptor implements NestInterceptor {
       throw new AppError('IDEMPOTENCY_KEY_REQUIRED');
     const hash = requestHash({
       method: req.method,
-      path: (req.route as { path?: string } | undefined)?.path ?? req.path,
+      path: req.path, // the concrete path (with ids), so one key can't replay across resources
       userId: rc.userId,
       body: req.body,
     });

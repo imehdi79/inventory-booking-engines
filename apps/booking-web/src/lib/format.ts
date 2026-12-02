@@ -49,3 +49,10 @@ export function nextFriday(today: string, addDays: (d: string, n: number) => str
   const diff = (5 - weekday(today) + 7) % 7;
   return addDays(today, diff === 0 ? 7 : diff);
 }
+
+/** "120", "120.5", "120.50" → minor units by string math (no float rounding); NaN if not a 2-decimal amount. */
+export function toMinor(input: number | string): number {
+  const m = /^(\d+)(?:\.(\d{1,2}))?$/.exec(String(input).trim());
+  if (!m) return Number.NaN;
+  return Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0'));
+}

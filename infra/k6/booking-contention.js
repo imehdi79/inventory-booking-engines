@@ -50,15 +50,24 @@ function roomsLeft(token, d) {
   const url = `${BASE}/availability?propertyId=${d.propertyId}&checkIn=${d.checkIn}&checkOut=${d.checkOut}&rooms=1`;
   const res = http.get(url, hdr(token));
   if (res.status !== 200) fail(`availability failed: ${res.status} ${res.body}`);
-  const opt = res.json('options').find((o) => o.roomTypeId === d.roomTypeId && o.ratePlanId === d.ratePlanId);
+  const opt = res
+    .json('options')
+    .find((o) => o.roomTypeId === d.roomTypeId && o.ratePlanId === d.ratePlanId);
   return opt ? opt.roomsLeft : 0;
 }
 
 export function setup() {
-  const login = http.post(`${BASE}/auth/login`, JSON.stringify({ email: EMAIL, password: PASSWORD }), hdr());
+  const login = http.post(
+    `${BASE}/auth/login`,
+    JSON.stringify({ email: EMAIL, password: PASSWORD }),
+    hdr(),
+  );
   if (login.status !== 200) fail(`login failed: ${login.status} ${login.body}`);
   const token = login.json('token');
-  const prop = http.get(`${BASE}/properties`, hdr(token)).json().find((p) => p.code === PROPERTY);
+  const prop = http
+    .get(`${BASE}/properties`, hdr(token))
+    .json()
+    .find((p) => p.code === PROPERTY);
   if (!prop) fail(`property ${PROPERTY} not visible to ${EMAIL}`);
   const checkIn = iso(DAYS_OUT);
   const checkOut = iso(DAYS_OUT + 1);
@@ -66,7 +75,14 @@ export function setup() {
   const opts = http.get(url, hdr(token)).json('options') || [];
   const opt = opts.find((o) => ROOM.test(o.roomTypeName) && o.ratePlanCode === 'BAR' && o.bookable);
   if (!opt) fail('no bookable BAR option for the target room type; reset the demo data');
-  const d = { token, propertyId: prop.id, roomTypeId: opt.roomTypeId, ratePlanId: opt.ratePlanId, checkIn, checkOut };
+  const d = {
+    token,
+    propertyId: prop.id,
+    roomTypeId: opt.roomTypeId,
+    ratePlanId: opt.ratePlanId,
+    checkIn,
+    checkOut,
+  };
   return { ...d, roomsLeft: opt.roomsLeft, expected: Math.min(ATTEMPTS, opt.roomsLeft) };
 }
 
@@ -88,7 +104,9 @@ export default function (d) {
     const replay = http.post(`${BASE}/bookings`, body, hdr(d.token, key));
     const ok = check(replay, {
       'replay returns the same booking': (r) =>
-        r.status === 201 && r.json('id') === res.json('id') && r.headers['Idempotent-Replayed'] === 'true',
+        r.status === 201 &&
+        r.json('id') === res.json('id') &&
+        r.headers['Idempotent-Replayed'] === 'true',
     });
     if (!ok) unexpected.add(1);
   } else if (res.status === 409) {
@@ -108,7 +126,11 @@ export function teardown(d) {
   let cancelled = 0;
   for (const b of list) {
     if (b.guestName !== GUEST) continue;
-    const r = http.post(`${BASE}/bookings/${b.id}/cancel`, '{}', hdr(d.token, `k6-cancel-${RUN}-${b.id}`));
+    const r = http.post(
+      `${BASE}/bookings/${b.id}/cancel`,
+      '{}',
+      hdr(d.token, `k6-cancel-${RUN}-${b.id}`),
+    );
     if (r.status === 200) cancelled++;
   }
   console.log(`cancelled ${cancelled} k6 holds`);
