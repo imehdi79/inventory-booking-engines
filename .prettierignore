@@ -1,0 +1,10 @@
+node_modules
+dist
+.turbo
+coverage
+pnpm-lock.yaml
+public/mockServiceWorker.js
+drizzle
+BRIEF.md
+docs
+.claude

@@ -1,0 +1,5 @@
+{
+  "extends": "@repo/config/tsconfig/react.json",
+  "compilerOptions": { "rootDir": ".", "types": [] },
+  "include": ["src", "*.config.ts"]
+}

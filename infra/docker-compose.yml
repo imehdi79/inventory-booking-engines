@@ -1,0 +1,33 @@
+name: erp-crs
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-postgres-password}
+      APP_OWNER_PASSWORD: ${APP_OWNER_PASSWORD:-local-owner-password}
+      APP_RW_PASSWORD: ${APP_RW_PASSWORD:-local-rw-password}
+      APP_JOBS_PASSWORD: ${APP_JOBS_PASSWORD:-local-jobs-password}
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # The infra agent adds inventory-api and booking-api here (Dockerfiles under infra/docker/).
+  # inventory-api:
+  #   build: { context: .., dockerfile: infra/docker/inventory-api.Dockerfile }
+  #   depends_on: { postgres: { condition: service_healthy } }
+  #   ports: ['3001:3001']
+  # booking-api:
+  #   build: { context: .., dockerfile: infra/docker/booking-api.Dockerfile }
+  #   depends_on: { postgres: { condition: service_healthy } }
+  #   ports: ['3002:3002']
+
+volumes:
+  pgdata:

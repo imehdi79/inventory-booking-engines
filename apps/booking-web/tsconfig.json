@@ -1,0 +1,5 @@
+{
+  "extends": "@repo/config/tsconfig/react.json",
+  "compilerOptions": { "types": ["vite/client"], "rootDir": "." },
+  "include": ["src", "e2e", "*.config.ts"]
+}
