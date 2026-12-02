@@ -24,5 +24,5 @@ fi
 
 dc ps
 for url in https://inventory-api.mehdify.com/health https://booking-api.mehdify.com/health; do
-  curl -fsS --retry 10 --retry-delay 3 --retry-connrefused "$url" && echo " <- $url"
+  curl -fsS --retry 20 --retry-delay 3 --retry-all-errors "$url" && echo " <- $url"
 done
