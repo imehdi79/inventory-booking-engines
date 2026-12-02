@@ -14,11 +14,19 @@ export interface PoolOptions {
 }
 
 export function createPool(url: string, opts: PoolOptions = {}): Pool {
-  return new Pool({
+  const pool = new Pool({
     connectionString: url,
     max: opts.max ?? 10,
     ...(opts.applicationName ? { application_name: opts.applicationName } : {}),
   });
+  // An idle client killed by the server (restart, pg_terminate_backend, DROP DATABASE ... FORCE) emits 'error' on the
+  // pool; without a listener that crashes the process. The pool discards the client and opens a new one on demand.
+  pool.on('error', (err) => {
+    console.warn(
+      `pg pool${opts.applicationName ? ` ${opts.applicationName}` : ''}: idle client error: ${err.message}`,
+    );
+  });
+  return pool;
 }
 
 /** Nest DI tokens. `RW_*` is the app_rw pool (requests), `JOBS_*` the app_jobs pool (background jobs only). */
