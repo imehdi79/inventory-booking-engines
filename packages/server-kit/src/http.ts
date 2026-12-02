@@ -1,12 +1,5 @@
 import { createHash } from 'node:crypto';
-import {
-  Module,
-  SetMetadata,
-  type CorsOptions,
-  type DynamicModule,
-  type INestApplication,
-} from '@nestjs/common';
-import type { EndpointDef } from '@repo/contracts';
+import { SetMetadata, type CorsOptions } from '@nestjs/common';
 
 export const IS_PUBLIC_KEY = 'serverKit:public';
 export const SKIP_IDEMPOTENCY_KEY = 'serverKit:skipIdempotency';
@@ -50,42 +43,6 @@ export function requestHash(input: {
 }): string {
   const text = `${input.method} ${input.path}\n${input.userId}\n${canonicalJson(input.body)}`;
   return createHash('sha256').update(text).digest('hex');
-}
-
-/** `/health` (liveness) and `/ready` (SELECT 1 on the RW pool). */
-@Module({})
-export class HealthModule {
-  static forRoot(): DynamicModule {
-    return { module: HealthModule };
-  }
-}
-
-/** nestjs-pino; the mixin adds requestId, orgId and userId from the request context. */
-@Module({})
-export class LoggingModule {
-  static forRoot(_level: string): DynamicModule {
-    return { module: LoggingModule };
-  }
-}
-
-/** Minimal OpenAPI 3.1 document shape (the generator library's type isn't a dependency of this package). */
-export interface OpenAPIObject {
-  openapi: string;
-  info: { title: string; version: string };
-  paths: Record<string, unknown>;
-  components?: Record<string, unknown>;
-}
-
-export function buildOpenApiDocument(
-  _endpoints: Record<string, EndpointDef>,
-  _info: { title: string; version: string },
-): OpenAPIObject {
-  throw new Error('not implemented');
-}
-
-/** Serves Swagger UI at `/docs` and the JSON at `/docs/openapi.json`. */
-export function mountDocs(_app: INestApplication, _doc: OpenAPIObject): void {
-  throw new Error('not implemented');
 }
 
 /** Allows listed origins and origins matching one of the patterns (e.g. Cloudflare preview subdomains). */

@@ -1,79 +1,66 @@
 import {
+  Injectable,
   Module,
-  type CallHandler,
-  type CanActivate,
+  RequestMethod,
   type DynamicModule,
-  type ExecutionContext,
-  type NestInterceptor,
-  type Type,
+  type MiddlewareConsumer,
+  type NestMiddleware,
+  type NestModule,
 } from '@nestjs/common';
-import type { Observable } from 'rxjs';
-import type { UserDirectory } from './auth.js';
-import type { FieldPolicyRegistry, WritePolicyRegistry } from './field-policy.js';
-import type { RolePermissionRegistry, ScopeResolver } from './permissions.js';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, DiscoveryModule } from '@nestjs/core';
+import { ProblemFilter, resolveRequestId, setLogContextProvider } from '@repo/server-kit';
+import type { NextFunction, Request, Response } from 'express';
+import { AuthController, MeController } from './auth.controller.js';
+import { PgUserDirectory, USER_DIRECTORY } from './auth.js';
+import { currentLogContext, runWithRequestId } from './context.js';
+import { AuthGuard, FieldWriteGuard, PermissionGuard } from './guards.js';
+import { FieldVisibilityInterceptor, TenantRequestInterceptor } from './interceptors.js';
+import { TENANCY_OPTIONS, type TenancyModuleOptions } from './options.js';
+import { RouteCheck } from './route-check.js';
 
-export interface TenancyModuleOptions {
-  appName: string;
-  roles: readonly string[];
-  permissions: RolePermissionRegistry;
-  fieldPolicies: FieldPolicyRegistry;
-  writePolicies: WritePolicyRegistry;
-  scopeResolvers: Readonly<Record<string, ScopeResolver>>;
-  /** Default: PgUserDirectory. */
-  userDirectory?: Type<UserDirectory>;
-}
+export { TENANCY_OPTIONS, type TenancyModuleOptions } from './options.js';
+export { AuthGuard, FieldWriteGuard, PermissionGuard } from './guards.js';
+export { FieldVisibilityInterceptor, TenantRequestInterceptor } from './interceptors.js';
 
-/** DI token for the options passed to `TenancyModule.forRoot`. */
-export const TENANCY_OPTIONS: unique symbol = Symbol('TENANCY_OPTIONS');
-
-/** Verifies the JWT, builds the RequestContext. Skips @Public() routes and /health, /ready, /docs, /auth/, /mock-channel/. */
-export class AuthGuard implements CanActivate {
-  canActivate(_context: ExecutionContext): boolean | Promise<boolean> {
-    throw new Error('not implemented');
-  }
-}
-
-/** Reads @Can / @Authenticated; refuses to start when a non-public route has neither. */
-export class PermissionGuard implements CanActivate {
-  canActivate(_context: ExecutionContext): boolean | Promise<boolean> {
-    throw new Error('not implemented');
-  }
-}
-
-/** Pure check of the raw body against @WritePolicy; 403 FIELD_NOT_WRITABLE. Opens no tx. */
-export class FieldWriteGuard implements CanActivate {
-  canActivate(_context: ExecutionContext): boolean | Promise<boolean> {
-    throw new Error('not implemented');
-  }
-}
-
-/** One transaction per request, with idempotency for POST (CONTRACT section 3). Outermost interceptor. */
-export class TenantRequestInterceptor implements NestInterceptor {
-  intercept(_context: ExecutionContext, _next: CallHandler): Observable<unknown> {
-    throw new Error('not implemented');
-  }
-}
-
-/** Serializes the handler result with @Serialize and the field policies, inside the request tx. */
-export class FieldVisibilityInterceptor implements NestInterceptor {
-  intercept(_context: ExecutionContext, _next: CallHandler): Observable<unknown> {
-    throw new Error('not implemented');
+/** x-request-id (or a new UUID), echoed in the response and bound for the whole request. */
+@Injectable()
+export class RequestIdMiddleware implements NestMiddleware {
+  use(req: Request, res: Response, next: NextFunction): void {
+    const id = resolveRequestId(req, res);
+    runWithRequestId(id, next);
   }
 }
 
 /**
- * `forRoot` registers AuthController (/auth/*), MeController (/me), the global guards in the order
- * AuthGuard, PermissionGuard, FieldWriteGuard and the global interceptors TenantRequestInterceptor,
- * FieldVisibilityInterceptor (CONTRACT sections 3 and 9.3). The 2a stub only provides the options.
+ * `forRoot` registers AuthController (/auth/*), MeController (/me), ProblemFilter, the global guards in the
+ * order AuthGuard, PermissionGuard, FieldWriteGuard and the global interceptors TenantRequestInterceptor,
+ * FieldVisibilityInterceptor (CONTRACT sections 3 and 9.3). The app provides `RW_DB` and `APP_CONFIG` globally.
  */
 @Module({})
-export class TenancyModule {
+export class TenancyModule implements NestModule {
   static forRoot(opts: TenancyModuleOptions): DynamicModule {
+    setLogContextProvider(currentLogContext);
     return {
       module: TenancyModule,
       global: true,
-      providers: [{ provide: TENANCY_OPTIONS, useValue: opts }],
-      exports: [TENANCY_OPTIONS],
+      imports: [DiscoveryModule],
+      controllers: [AuthController, MeController],
+      providers: [
+        { provide: TENANCY_OPTIONS, useValue: opts },
+        { provide: USER_DIRECTORY, useClass: opts.userDirectory ?? PgUserDirectory },
+        { provide: APP_FILTER, useClass: ProblemFilter },
+        { provide: APP_GUARD, useClass: AuthGuard },
+        { provide: APP_GUARD, useClass: PermissionGuard },
+        { provide: APP_GUARD, useClass: FieldWriteGuard },
+        { provide: APP_INTERCEPTOR, useClass: TenantRequestInterceptor },
+        { provide: APP_INTERCEPTOR, useClass: FieldVisibilityInterceptor },
+        RouteCheck,
+      ],
+      exports: [TENANCY_OPTIONS, USER_DIRECTORY],
     };
+  }
+
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(RequestIdMiddleware).forRoutes({ path: '{*splat}', method: RequestMethod.ALL });
   }
 }

@@ -1,3 +1,5 @@
+import { readdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { Pool } from 'pg';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { AppError } from './errors.js';
@@ -59,7 +61,24 @@ export function runJobTx<T>(jobsDb: Db, fn: (tx: Tx) => Promise<T>): Promise<T> 
   return jobsDb.transaction(fn);
 }
 
-/** Applies hand-written repeatable SQL files (CONTRACT section 1), directories in the given order, files by name. */
-export function applyRepeatableSql(_ownerPool: Pool, _dirs: string[]): Promise<void> {
-  throw new Error('not implemented');
+/** Applies hand-written repeatable SQL files (CONTRACT section 1): directories in the given order, files by name, one transaction. */
+export async function applyRepeatableSql(ownerPool: Pool, dirs: string[]): Promise<void> {
+  const client = await ownerPool.connect();
+  let current = '';
+  try {
+    await client.query('BEGIN');
+    for (const dir of dirs) {
+      const files = (await readdir(dir)).filter((f) => f.endsWith('.sql')).sort();
+      for (const f of files) {
+        current = join(dir, f);
+        await client.query(await readFile(current, 'utf8'));
+      }
+    }
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw new Error(`Repeatable SQL failed in ${current || 'a directory'}`, { cause: err });
+  } finally {
+    client.release();
+  }
 }

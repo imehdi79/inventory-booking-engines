@@ -12,6 +12,7 @@ export interface RequestContext {
 }
 
 interface Store {
+  requestId?: string;
   ctx?: RequestContext;
   tx?: Tx;
 }
@@ -21,6 +22,27 @@ const als = new AsyncLocalStorage<Store>();
 /** Runs `fn` with `ctx` bound; a tx bound by an outer scope is kept. */
 export function runWithContext<T>(ctx: RequestContext, fn: () => T): T {
   return als.run({ ...als.getStore(), ctx }, fn);
+}
+
+/** Internal: RequestIdMiddleware wraps the whole request in a store, so later guards can bind into it. */
+export function runWithRequestId<T>(requestId: string, fn: () => T): T {
+  return als.run({ requestId }, fn);
+}
+
+/** Internal: AuthGuard binds the caller into the request's store (for logs); a no-op outside a request. */
+export function bindRequestContext(ctx: RequestContext): void {
+  const store = als.getStore();
+  if (store) store.ctx = ctx;
+}
+
+/** Ids for every log line (registered with server-kit's setLogContextProvider). */
+export function currentLogContext(): { requestId?: string; orgId?: string; userId?: string } {
+  const store = als.getStore();
+  const requestId = store?.ctx?.requestId ?? store?.requestId;
+  return {
+    ...(requestId && { requestId }),
+    ...(store?.ctx && { orgId: store.ctx.orgId, userId: store.ctx.userId }),
+  };
 }
 
 /** Internal: binds the transaction for `currentTx()` (used by runInTenantTx and TenantRequestInterceptor). */
