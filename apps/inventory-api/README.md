@@ -25,18 +25,18 @@ erDiagram
 
 ## Invariants
 
-| ID     | Rule                                                | Enforced by                                               | Test                                          |
-| ------ | --------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------- |
-| INV-01 | `on_hand >= 0`, `reserved >= 0`, `reserved <= on_hand` | CHECK constraints + conditional updates                | `test/inv-01-balances-never-negative.test.ts` |
-| INV-02 | Projections = sum of the ledger                     | same-tx projection updates; integrity check               | `test/inv-02-balances-match-ledger.test.ts`   |
-| INV-03 | Movements immutable                                 | grants (INSERT/SELECT) + trigger                          | `test/inv-03-movements-immutable.test.ts`     |
-| INV-04 | N concurrent issues for the last K: exactly K win   | item lock + conditional update, separate connections      | `test/inv-04-concurrent-issues.test.ts`       |
-| INV-05 | FEFO; expired never issued                          | `pickFefo` + lot locks in expiry order                    | `test/inv-05-fefo.test.ts`, `src/domain/domain.test.ts` |
-| INV-06 | Requester can't approve own adjustment              | service check + DB CHECK                                  | `test/inv-06-maker-checker.test.ts`           |
-| INV-07 | Transfers conserve quantity                         | transfer_out/in movements, in transit = shipped transfers | `test/inv-07-transfer-conservation.test.ts`   |
-| INV-08 | Same key, never two movements                       | idempotency claim + same-tx completion                    | `test/inv-08-idempotent-movements.test.ts`    |
-| INV-09 | Clerk scoped to A can't move stock in B             | PermissionGuard scope (+ resolvers)                       | `test/inv-09-scoped-clerk.test.ts`            |
-| INV-10 | No cost keys for clerk/sales                        | field serializer                                          | `test/inv-10-cost-fields-hidden.test.ts`      |
+| ID     | Rule                                                   | Enforced by                                               | Test                                                    |
+| ------ | ------------------------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------- |
+| INV-01 | `on_hand >= 0`, `reserved >= 0`, `reserved <= on_hand` | CHECK constraints + conditional updates                   | `test/inv-01-balances-never-negative.test.ts`           |
+| INV-02 | Projections = sum of the ledger                        | same-tx projection updates; integrity check               | `test/inv-02-balances-match-ledger.test.ts`             |
+| INV-03 | Movements immutable                                    | grants (INSERT/SELECT) + trigger                          | `test/inv-03-movements-immutable.test.ts`               |
+| INV-04 | N concurrent issues for the last K: exactly K win      | item lock + conditional update, separate connections      | `test/inv-04-concurrent-issues.test.ts`                 |
+| INV-05 | FEFO; expired never issued                             | `pickFefo` + lot locks in expiry order                    | `test/inv-05-fefo.test.ts`, `src/domain/domain.test.ts` |
+| INV-06 | Requester can't approve own adjustment                 | service check + DB CHECK                                  | `test/inv-06-maker-checker.test.ts`                     |
+| INV-07 | Transfers conserve quantity                            | transfer_out/in movements, in transit = shipped transfers | `test/inv-07-transfer-conservation.test.ts`             |
+| INV-08 | Same key, never two movements                          | idempotency claim + same-tx completion                    | `test/inv-08-idempotent-movements.test.ts`              |
+| INV-09 | Clerk scoped to A can't move stock in B                | PermissionGuard scope (+ resolvers)                       | `test/inv-09-scoped-clerk.test.ts`                      |
+| INV-10 | No cost keys for clerk/sales                           | field serializer                                          | `test/inv-10-cost-fields-hidden.test.ts`                |
 
 Also: `test/e2e-http.test.ts` (auth, 401/403, `FIELD_NOT_WRITABLE`, validation, problem+json) and `test/seed-and-demo.test.ts` (seed, the five "Try this" steps, race demo, reset).
 
@@ -89,7 +89,15 @@ The migration folder and `src/db/sql/` must be present at run time (the Docker i
 
 ## Performance
 
-TBD (lead fills from infra/k6)
+Scenario: 100 issues of 1 unit for the last 20 units of one item in one warehouse.
+
+Measured on 2026-12-02 against the local stack (both APIs on one Windows 11 dev machine, Postgres 17 in Docker) with `node infra/k6/run.mjs inventory` (grafana/k6 2.4.0), 100 concurrent requests, each with its own `Idempotency-Key`:
+
+| Succeeded | Expected | Rejected (409) | Unexpected | p95 latency |
+| --------- | -------- | -------------- | ---------- | ----------- |
+| 20        | 20       | 80             | 0          | 589 ms      |
+
+Latency depends on the machine; the counts are the invariant. The integrity check stayed green afterwards.
 
 ## Known limits
 

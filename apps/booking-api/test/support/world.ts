@@ -180,62 +180,54 @@ export async function buildWorld(db: TestDb, o: WorldOptions = {}) {
     },
   ]);
   const days = Array.from({ length: nights }, (_, i) => night(i));
-  await d
-    .insert(roomNights)
-    .values(
+  await d.insert(roomNights).values(
+    days.map((n) => ({
+      orgId: ids.hotelA,
+      propertyId: ids.property,
+      roomTypeId: ids.roomType,
+      night: n,
+      total,
+      allotted: allot,
+    })),
+  );
+  await d.insert(roomNights).values(
+    days.map((n) => ({
+      orgId: ids.hotelB,
+      propertyId: ids.propertyB,
+      roomTypeId: ids.roomTypeB,
+      night: n,
+      total: 5,
+    })),
+  );
+  await d.insert(ratePlanNights).values([
+    ...days.map((n) => ({
+      orgId: ids.hotelA,
+      propertyId: ids.property,
+      ratePlanId: ids.bar,
+      roomTypeId: ids.roomType,
+      night: n,
+      priceMinor: 10000,
+    })),
+    ...days.map((n) => ({
+      orgId: ids.hotelB,
+      propertyId: ids.propertyB,
+      ratePlanId: ids.barB,
+      roomTypeId: ids.roomTypeB,
+      night: n,
+      priceMinor: 8000,
+    })),
+  ]);
+  if (allot > 0)
+    await d.insert(allotmentNights).values(
       days.map((n) => ({
         orgId: ids.hotelA,
-        propertyId: ids.property,
+        agencyOrgId: ids.agencyX,
+        contractId: ids.contractX,
         roomTypeId: ids.roomType,
         night: n,
-        total,
         allotted: allot,
       })),
     );
-  await d
-    .insert(roomNights)
-    .values(
-      days.map((n) => ({
-        orgId: ids.hotelB,
-        propertyId: ids.propertyB,
-        roomTypeId: ids.roomTypeB,
-        night: n,
-        total: 5,
-      })),
-    );
-  await d
-    .insert(ratePlanNights)
-    .values([
-      ...days.map((n) => ({
-        orgId: ids.hotelA,
-        propertyId: ids.property,
-        ratePlanId: ids.bar,
-        roomTypeId: ids.roomType,
-        night: n,
-        priceMinor: 10000,
-      })),
-      ...days.map((n) => ({
-        orgId: ids.hotelB,
-        propertyId: ids.propertyB,
-        ratePlanId: ids.barB,
-        roomTypeId: ids.roomTypeB,
-        night: n,
-        priceMinor: 8000,
-      })),
-    ]);
-  if (allot > 0)
-    await d
-      .insert(allotmentNights)
-      .values(
-        days.map((n) => ({
-          orgId: ids.hotelA,
-          agencyOrgId: ids.agencyX,
-          contractId: ids.contractX,
-          roomTypeId: ids.roomType,
-          night: n,
-          allotted: allot,
-        })),
-      );
   await owner.end();
   return {
     ids,

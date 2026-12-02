@@ -92,15 +92,13 @@ export class RaceService implements OnModuleDestroy {
         })
         .returning();
       if (!rt) throw new AppError('INTERNAL');
-      await tx
-        .insert(roomNights)
-        .values({
-          orgId: target.orgId,
-          propertyId: target.id,
-          roomTypeId: rt.id,
-          night,
-          total: req.rooms,
-        });
+      await tx.insert(roomNights).values({
+        orgId: target.orgId,
+        propertyId: target.id,
+        roomTypeId: rt.id,
+        night,
+        total: req.rooms,
+      });
       await tx.insert(ratePlanNights).values({
         orgId: target.orgId,
         propertyId: target.id,

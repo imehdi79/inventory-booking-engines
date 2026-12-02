@@ -30,20 +30,20 @@ Pricing: NONREF is derived from BAR by rule (-1000 bps). Net = price minus the c
 
 ## Invariants
 
-| ID | Rule | Enforced by | Test |
-| --- | --- | --- | --- |
-| BKG-01 | sold + held <= total; allotment usage <= allotment; free usage <= free capacity; counters equal the sum of the bookings | CHECK constraints, locked evaluation, `max(allotmentLeft, freeLeft)` (never the sum) shared by search and hold | `test/bkg-01-capacity.test.ts` |
-| BKG-02 | N concurrent holds for the last K rooms: exactly K succeed; multi-night holds are all or nothing | lock order `bookings` then `room_nights` then `allotment_nights`, one transaction per hold | `test/bkg-02-concurrent-holds.test.ts` |
-| BKG-03 | An agency never consumes another agency allotment | allotment rows keyed by contract, RLS on `allotment_nights` | `test/bkg-03-allotment-isolation.test.ts` |
-| BKG-04 | Expired holds release inventory; an expired hold cannot be confirmed | sweeper (SKIP LOCKED), confirm checks expiry under the booking lock | `test/bkg-04-hold-expiry.test.ts` |
-| BKG-05 | Retrying confirm, also after `tok_timeout`: one charge, one confirmation | idempotency keys, provider idempotent by booking id | `test/bkg-05-confirm-idempotent.test.ts`, `test/e2e.test.ts` |
-| BKG-06 | Only legal transitions; every change has an audit event | transition registry, event in the same transaction, append-only trigger | `test/bkg-06-state-machine.test.ts` |
-| BKG-07 | One outbox event per committed change; at-least-once delivery, receiver dedupes | outbox in the same transaction, relay with lease and backoff, `channel_inbox` primary key | `test/bkg-07-outbox.test.ts` |
-| BKG-08 | MIN_LOS, CTA, CTD, STOP_SELL enforced | `evaluateRestrictions` on search and hold | `test/bkg-08-restrictions.test.ts` |
-| BKG-09 | Penalty follows the plan at the property local date | policy registry, `localDate(timeZone, now)` | `test/bkg-09-cancellation-penalty.test.ts` |
-| BKG-10 | Hotel group sees bookings at its properties; an agency only its own | two-sided RLS | `test/bkg-10-booking-isolation.test.ts` |
-| BKG-11 | Field visibility per role | field-policy serializer | `test/bkg-11-field-visibility.test.ts`, `test/e2e.test.ts` |
-| (guards) | Agencies change only usage counters, never ARI; jobs pass the guards | `room_nights_guard`, `allotment_nights_guard` | `test/guard-triggers.test.ts` |
+| ID       | Rule                                                                                                                    | Enforced by                                                                                                    | Test                                                         |
+| -------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| BKG-01   | sold + held <= total; allotment usage <= allotment; free usage <= free capacity; counters equal the sum of the bookings | CHECK constraints, locked evaluation, `max(allotmentLeft, freeLeft)` (never the sum) shared by search and hold | `test/bkg-01-capacity.test.ts`                               |
+| BKG-02   | N concurrent holds for the last K rooms: exactly K succeed; multi-night holds are all or nothing                        | lock order `bookings` then `room_nights` then `allotment_nights`, one transaction per hold                     | `test/bkg-02-concurrent-holds.test.ts`                       |
+| BKG-03   | An agency never consumes another agency allotment                                                                       | allotment rows keyed by contract, RLS on `allotment_nights`                                                    | `test/bkg-03-allotment-isolation.test.ts`                    |
+| BKG-04   | Expired holds release inventory; an expired hold cannot be confirmed                                                    | sweeper (SKIP LOCKED), confirm checks expiry under the booking lock                                            | `test/bkg-04-hold-expiry.test.ts`                            |
+| BKG-05   | Retrying confirm, also after `tok_timeout`: one charge, one confirmation                                                | idempotency keys, provider idempotent by booking id                                                            | `test/bkg-05-confirm-idempotent.test.ts`, `test/e2e.test.ts` |
+| BKG-06   | Only legal transitions; every change has an audit event                                                                 | transition registry, event in the same transaction, append-only trigger                                        | `test/bkg-06-state-machine.test.ts`                          |
+| BKG-07   | One outbox event per committed change; at-least-once delivery, receiver dedupes                                         | outbox in the same transaction, relay with lease and backoff, `channel_inbox` primary key                      | `test/bkg-07-outbox.test.ts`                                 |
+| BKG-08   | MIN_LOS, CTA, CTD, STOP_SELL enforced                                                                                   | `evaluateRestrictions` on search and hold                                                                      | `test/bkg-08-restrictions.test.ts`                           |
+| BKG-09   | Penalty follows the plan at the property local date                                                                     | policy registry, `localDate(timeZone, now)`                                                                    | `test/bkg-09-cancellation-penalty.test.ts`                   |
+| BKG-10   | Hotel group sees bookings at its properties; an agency only its own                                                     | two-sided RLS                                                                                                  | `test/bkg-10-booking-isolation.test.ts`                      |
+| BKG-11   | Field visibility per role                                                                                               | field-policy serializer                                                                                        | `test/bkg-11-field-visibility.test.ts`, `test/e2e.test.ts`   |
+| (guards) | Agencies change only usage counters, never ARI; jobs pass the guards                                                    | `room_nights_guard`, `allotment_nights_guard`                                                                  | `test/guard-triggers.test.ts`                                |
 
 Unit tests of the pure rules (pricing, restrictions, rooms left, source selection, cancellation, transitions, allotment release) are in `src/domain/domain.test.ts`.
 
@@ -99,7 +99,15 @@ Demo users (password `demo-pass-2026`, only with `DEMO_MODE=true`): hana, rafael
 
 ## k6 results
 
-TBD (lead fills from infra/k6)
+Scenario: 100 holds for the last 3 suite rooms on one night.
+
+Measured on 2026-12-02 against the local stack (both APIs on one Windows 11 dev machine, Postgres 17 in Docker) with `node infra/k6/run.mjs booking` (grafana/k6 2.4.0), 100 concurrent requests, each with its own `Idempotency-Key`:
+
+| Succeeded | Expected | Rejected (409) | Unexpected | p95 latency |
+| --------- | -------- | -------------- | ---------- | ----------- |
+| 3         | 3        | 97             | 0          | 728 ms      |
+
+Latency depends on the machine; the counts are the invariant.
 
 ## Trade-offs and next steps
 
