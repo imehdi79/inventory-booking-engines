@@ -1,4 +1,8 @@
 name: erp-crs
+# DB roles app_owner/app_rw/app_jobs: docs/adr/002. Hostname `postgres` is the compose service.
+# One command: docker compose -f infra/docker-compose.yml up --build
+# Settings come from infra/.env (copy infra/.env.example); every value has a local default.
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -9,7 +13,7 @@ services:
       APP_RW_PASSWORD: ${APP_RW_PASSWORD:-local-rw-password}
       APP_JOBS_PASSWORD: ${APP_JOBS_PASSWORD:-local-jobs-password}
     ports:
-      - '${POSTGRES_PORT:-5432}:5432'
+      - '${POSTGRES_PORT:-15432}:5432'
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
@@ -19,15 +23,68 @@ services:
       timeout: 3s
       retries: 10
 
-  # The infra agent adds inventory-api and booking-api here (Dockerfiles under infra/docker/).
-  # inventory-api:
-  #   build: { context: .., dockerfile: infra/docker/inventory-api.Dockerfile }
-  #   depends_on: { postgres: { condition: service_healthy } }
-  #   ports: ['4101:4101']
-  # booking-api:
-  #   build: { context: .., dockerfile: infra/docker/booking-api.Dockerfile }
-  #   depends_on: { postgres: { condition: service_healthy } }
-  #   ports: ['4102:4102']
+  inventory-migrate:
+    build: { context: .., dockerfile: infra/docker/inventory-api.Dockerfile }
+    image: erp-crs/inventory-api
+    command: ['node', 'dist/db/migrate.js']
+    restart: 'no'
+    environment:
+      DATABASE_URL_OWNER: postgres://app_owner:${APP_OWNER_PASSWORD:-local-owner-password}@postgres:5432/inventory
+      DATABASE_URL: postgres://app_rw:${APP_RW_PASSWORD:-local-rw-password}@postgres:5432/inventory
+      DATABASE_URL_JOBS: postgres://app_jobs:${APP_JOBS_PASSWORD:-local-jobs-password}@postgres:5432/inventory
+    depends_on: { postgres: { condition: service_healthy } }
+
+  inventory-api:
+    build: { context: .., dockerfile: infra/docker/inventory-api.Dockerfile }
+    image: erp-crs/inventory-api
+    restart: unless-stopped
+    ports: ['${INVENTORY_API_PORT:-4101}:4101']
+    environment:
+      DATABASE_URL_OWNER: postgres://app_owner:${APP_OWNER_PASSWORD:-local-owner-password}@postgres:5432/inventory
+      DATABASE_URL: postgres://app_rw:${APP_RW_PASSWORD:-local-rw-password}@postgres:5432/inventory
+      DATABASE_URL_JOBS: postgres://app_jobs:${APP_JOBS_PASSWORD:-local-jobs-password}@postgres:5432/inventory
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: '4101'
+      JWT_SECRET: ${INVENTORY_JWT_SECRET:-change-me-at-least-32-characters-long-xxxxxxxx}
+      JWT_ISSUER: inventory-api
+      DEMO_MODE: ${DEMO_MODE:-true}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:5174}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      inventory-migrate: { condition: service_completed_successfully }
+
+  booking-migrate:
+    build: { context: .., dockerfile: infra/docker/booking-api.Dockerfile }
+    image: erp-crs/booking-api
+    command: ['node', 'dist/db/migrate.js']
+    restart: 'no'
+    environment:
+      DATABASE_URL_OWNER: postgres://app_owner:${APP_OWNER_PASSWORD:-local-owner-password}@postgres:5432/booking
+      DATABASE_URL: postgres://app_rw:${APP_RW_PASSWORD:-local-rw-password}@postgres:5432/booking
+      DATABASE_URL_JOBS: postgres://app_jobs:${APP_JOBS_PASSWORD:-local-jobs-password}@postgres:5432/booking
+    depends_on: { postgres: { condition: service_healthy } }
+
+  booking-api:
+    build: { context: .., dockerfile: infra/docker/booking-api.Dockerfile }
+    image: erp-crs/booking-api
+    restart: unless-stopped
+    ports: ['${BOOKING_API_PORT:-4102}:4102']
+    environment:
+      DATABASE_URL_OWNER: postgres://app_owner:${APP_OWNER_PASSWORD:-local-owner-password}@postgres:5432/booking
+      DATABASE_URL: postgres://app_rw:${APP_RW_PASSWORD:-local-rw-password}@postgres:5432/booking
+      DATABASE_URL_JOBS: postgres://app_jobs:${APP_JOBS_PASSWORD:-local-jobs-password}@postgres:5432/booking
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: '4102'
+      JWT_SECRET: ${BOOKING_JWT_SECRET:-change-me-at-least-32-characters-long-xxxxxxxx}
+      JWT_ISSUER: booking-api
+      DEMO_MODE: ${DEMO_MODE:-true}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:5174}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      CHANNEL_WEBHOOK_URL: http://booking-api:4102/mock-channel/inbox
+      CHANNEL_WEBHOOK_SECRET: ${CHANNEL_WEBHOOK_SECRET:-change-me-local-hmac-secret}
+      MOCK_CHANNEL_FAILURE_RATE: ${MOCK_CHANNEL_FAILURE_RATE:-0.2}
+    depends_on:
+      booking-migrate: { condition: service_completed_successfully }
 
 volumes:
   pgdata:

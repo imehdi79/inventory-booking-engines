@@ -1,0 +1,50 @@
+name: Deploy web apps
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Check Cloudflare secrets
+        id: gate
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID not set: skipping deploy."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.enabled == 'true'
+      - uses: pnpm/action-setup@v4
+        if: steps.gate.outputs.enabled == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.enabled == 'true'
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: steps.gate.outputs.enabled == 'true'
+      - name: Build web apps
+        if: steps.gate.outputs.enabled == 'true'
+        run: pnpm turbo run build --filter=@repo/inventory-web --filter=@repo/booking-web
+      - name: Deploy inventory-engine
+        if: steps.gate.outputs.enabled == 'true'
+        run: pnpm exec wrangler pages deploy apps/inventory-web/dist --project-name=inventory-engine --branch=${{ github.ref_name }}
+      - name: Deploy booking-engine
+        if: steps.gate.outputs.enabled == 'true'
+        run: pnpm exec wrangler pages deploy apps/booking-web/dist --project-name=booking-engine --branch=${{ github.ref_name }}

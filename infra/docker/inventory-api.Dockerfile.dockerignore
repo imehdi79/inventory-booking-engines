@@ -1,0 +1,16 @@
+node_modules
+**/node_modules
+**/dist
+.turbo
+**/.turbo
+.git
+.env
+**/.env
+**/.env.*
+!**/.env.example
+infra/.env
+docs/media
+**/e2e
+**/test-results
+**/playwright-report
+coverage

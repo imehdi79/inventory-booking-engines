@@ -1,0 +1,156 @@
+name: erp-crs-prod
+# VPS stack. Run from infra/ with infra/.env.prod (see .env.prod.example); steps in DEPLOY.md.
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+# Traefik is the VPS's existing one: TRAEFIK_NETWORK and TRAEFIK_CERTRESOLVER come from .env.prod.
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env.prod}
+      APP_OWNER_PASSWORD: ${APP_OWNER_PASSWORD:?set in .env.prod}
+      APP_RW_PASSWORD: ${APP_RW_PASSWORD:?set in .env.prod}
+      APP_JOBS_PASSWORD: ${APP_JOBS_PASSWORD:?set in .env.prod}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    networks: [backend]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  inventory-migrate:
+    build: { context: .., dockerfile: infra/docker/inventory-api.Dockerfile }
+    image: erp-crs/inventory-api:${IMAGE_TAG:-latest}
+    command: ['node', 'dist/db/migrate.js']
+    restart: 'no'
+    environment:
+      DATABASE_URL_OWNER: postgres://app_owner:${APP_OWNER_PASSWORD}@postgres:5432/inventory
+    networks: [backend]
+    depends_on: { postgres: { condition: service_healthy } }
+
+  inventory-api:
+    build: { context: .., dockerfile: infra/docker/inventory-api.Dockerfile }
+    image: erp-crs/inventory-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: '4101'
+      DATABASE_URL_OWNER: postgres://app_owner:${APP_OWNER_PASSWORD}@postgres:5432/inventory
+      DATABASE_URL: postgres://app_rw:${APP_RW_PASSWORD}@postgres:5432/inventory
+      DATABASE_URL_JOBS: postgres://app_jobs:${APP_JOBS_PASSWORD}@postgres:5432/inventory
+      JWT_SECRET: ${INVENTORY_JWT_SECRET:?set in .env.prod}
+      JWT_ISSUER: inventory-api
+      DEMO_MODE: 'true'
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://inventory-engine.pages.dev,https://booking-engine.pages.dev,https://inventory.mehdify.com,https://booking.mehdify.com}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    networks: [backend, traefik]
+    depends_on:
+      inventory-migrate: { condition: service_completed_successfully }
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${TRAEFIK_NETWORK:?set in .env.prod}
+      - traefik.http.routers.inventory-api.rule=Host(`inventory-api.mehdify.com`)
+      - traefik.http.routers.inventory-api.entrypoints=websecure
+      - traefik.http.routers.inventory-api.tls.certresolver=${TRAEFIK_CERTRESOLVER:?set in .env.prod}
+      - traefik.http.routers.inventory-api.middlewares=erp-crs-ratelimit
+      - traefik.http.services.inventory-api.loadbalancer.server.port=4101
+      - traefik.http.middlewares.erp-crs-ratelimit.ratelimit.average=${RATE_LIMIT_AVERAGE:-30}
+      - traefik.http.middlewares.erp-crs-ratelimit.ratelimit.period=1s
+      - traefik.http.middlewares.erp-crs-ratelimit.ratelimit.burst=${RATE_LIMIT_BURST:-100}
+
+  booking-migrate:
+    build: { context: .., dockerfile: infra/docker/booking-api.Dockerfile }
+    image: erp-crs/booking-api:${IMAGE_TAG:-latest}
+    command: ['node', 'dist/db/migrate.js']
+    restart: 'no'
+    environment:
+      DATABASE_URL_OWNER: postgres://app_owner:${APP_OWNER_PASSWORD}@postgres:5432/booking
+    networks: [backend]
+    depends_on: { postgres: { condition: service_healthy } }
+
+  booking-api:
+    build: { context: .., dockerfile: infra/docker/booking-api.Dockerfile }
+    image: erp-crs/booking-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: '4102'
+      DATABASE_URL_OWNER: postgres://app_owner:${APP_OWNER_PASSWORD}@postgres:5432/booking
+      DATABASE_URL: postgres://app_rw:${APP_RW_PASSWORD}@postgres:5432/booking
+      DATABASE_URL_JOBS: postgres://app_jobs:${APP_JOBS_PASSWORD}@postgres:5432/booking
+      JWT_SECRET: ${BOOKING_JWT_SECRET:?set in .env.prod}
+      JWT_ISSUER: booking-api
+      DEMO_MODE: 'true'
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://inventory-engine.pages.dev,https://booking-engine.pages.dev,https://inventory.mehdify.com,https://booking.mehdify.com}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      CHANNEL_WEBHOOK_URL: http://booking-api:4102/mock-channel/inbox
+      CHANNEL_WEBHOOK_SECRET: ${CHANNEL_WEBHOOK_SECRET:?set in .env.prod}
+      MOCK_CHANNEL_FAILURE_RATE: ${MOCK_CHANNEL_FAILURE_RATE:-0.2}
+    networks: [backend, traefik]
+    depends_on:
+      booking-migrate: { condition: service_completed_successfully }
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${TRAEFIK_NETWORK}
+      - traefik.http.routers.booking-api.rule=Host(`booking-api.mehdify.com`)
+      - traefik.http.routers.booking-api.entrypoints=websecure
+      - traefik.http.routers.booking-api.tls.certresolver=${TRAEFIK_CERTRESOLVER}
+      - traefik.http.routers.booking-api.middlewares=erp-crs-ratelimit
+      - traefik.http.services.booking-api.loadbalancer.server.port=4102
+
+  # Nightly demo reset at 03:00 UTC: busybox crond inside the app image (crond needs root;
+  # the job inherits this container's env, incl. DATABASE_URL_OWNER).
+  inventory-scheduler:
+    image: erp-crs/inventory-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    user: root
+    environment:
+      TZ: UTC
+      NODE_ENV: production
+      DEMO_MODE: 'true'
+      DATABASE_URL_OWNER: postgres://app_owner:${APP_OWNER_PASSWORD}@postgres:5432/inventory
+      DATABASE_URL: postgres://app_rw:${APP_RW_PASSWORD}@postgres:5432/inventory
+      DATABASE_URL_JOBS: postgres://app_jobs:${APP_JOBS_PASSWORD}@postgres:5432/inventory
+    entrypoint: ['sh', '-c']
+    command:
+      - |
+        echo '0 3 * * * cd /app/apps/inventory-api && node dist/demo/reset.js >/proc/1/fd/1 2>&1' > /etc/crontabs/root
+        exec crond -f -l 8
+    healthcheck: { disable: true }
+    networks: [backend]
+    depends_on:
+      inventory-migrate: { condition: service_completed_successfully }
+
+  booking-scheduler:
+    image: erp-crs/booking-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    user: root
+    environment:
+      TZ: UTC
+      NODE_ENV: production
+      DEMO_MODE: 'true'
+      DATABASE_URL_OWNER: postgres://app_owner:${APP_OWNER_PASSWORD}@postgres:5432/booking
+      DATABASE_URL: postgres://app_rw:${APP_RW_PASSWORD}@postgres:5432/booking
+      DATABASE_URL_JOBS: postgres://app_jobs:${APP_JOBS_PASSWORD}@postgres:5432/booking
+    entrypoint: ['sh', '-c']
+    command:
+      - |
+        echo '0 3 * * * cd /app/apps/booking-api && node dist/demo/reset.js >/proc/1/fd/1 2>&1' > /etc/crontabs/root
+        exec crond -f -l 8
+    healthcheck: { disable: true }
+    networks: [backend]
+    depends_on:
+      booking-migrate: { condition: service_completed_successfully }
+
+networks:
+  backend:
+  traefik:
+    external: true
+    name: ${TRAEFIK_NETWORK:?set in .env.prod}
+
+volumes:
+  pgdata:

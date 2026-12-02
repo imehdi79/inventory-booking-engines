@@ -493,9 +493,9 @@ A lease that expires mid-delivery (it can't with a 5 s timeout) would only cause
 | booking-api   | `http://localhost:4102`            | `https://booking-api.mehdify.com`                                     |
 | inventory-web | `http://localhost:5173`            | `https://inventory-engine.pages.dev`, `https://inventory.mehdify.com` |
 | booking-web   | `http://localhost:5174`            | `https://booking-engine.pages.dev`, `https://booking.mehdify.com`     |
-| Postgres      | `localhost:5432` (`POSTGRES_PORT`) | compose-internal only                                                 |
+| Postgres      | `localhost:15432` (`POSTGRES_PORT`; 5432 inside compose) | compose-internal only                                                 |
 
-API ports are 4101/4102 everywhere (host, containers, compose, docs), not BRIEF §3's 3001/3002: Windows reserves TCP 2964–3063 on the dev machine (A-25). Before changing a port, run `netsh interface ipv4 show excludedportrange protocol=tcp` (the reserved ranges can move after a reboot); 4101/4102, 5173/5174 and 5432 were clear on 2026-12-02. The web apps' dev API URL comes from the committed `apps/*-web/.env.development` (`VITE_API_URL=http://localhost:4101` / `4102`).
+API ports are 4101/4102 everywhere (host, containers, compose, docs), not BRIEF §3's 3001/3002: Windows reserves TCP 2964–3063 on the dev machine (A-25). Before changing a port, run `netsh interface ipv4 show excludedportrange protocol=tcp` (the reserved ranges can move after a reboot); 4101/4102, 5173/5174, 5179 (inventory-web Playwright) and 15432 were clear on 2026-12-02; 5432 was not (5340–5439 is reserved), so the host maps Postgres to 15432. The web apps' dev API URL comes from the committed `apps/*-web/.env.development` (`VITE_API_URL=http://localhost:4101` / `4102`).
 
 API env (validated with Zod at startup in `loadConfig`; bad config → print issues, exit 1):
 
