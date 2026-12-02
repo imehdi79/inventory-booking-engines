@@ -8,6 +8,7 @@ test-results
 .env.*
 !.env.example
 !.env.production
+!.env.development
 .wrangler
 *.log
 .DS_Store

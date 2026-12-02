@@ -12,6 +12,7 @@ Concurrent issues and holds compete for the last units or rooms. We need "exactl
 - One global lock order per app:
   - Inventory: document row → `items` row → `stock_balances` by warehouse → `stock_lot_balances` by (expiry, lot id).
   - Booking: `bookings` row → `room_nights` by (room type, night) → `allotment_nights` by (contract, room type, night).
+- Batch jobs (sweeper, allotment release) lock the union of the batch's rows per table in one ordered query, never booking by booking, which would break the global order.
 - Every transaction retries up to 3 times on `40001`/`40P01`, then returns 503 `CONCURRENCY_CONFLICT`.
 - Concurrency tests use separate pooled connections, never `Promise.all` on one connection.
 

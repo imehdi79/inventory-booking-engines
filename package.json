@@ -15,7 +15,8 @@
     "format": "prettier --write .",
     "db:migrate": "turbo run db:migrate",
     "db:seed": "turbo run db:seed",
-    "demo:reset": "turbo run demo:reset"
+    "demo:reset": "turbo run demo:reset",
+    "docs:errors": "pnpm --filter @repo/contracts build && node packages/contracts/scripts/gen-errors-doc.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -27,7 +27,8 @@ You are the `booking-api` subagent.
 - Seed via `app_owner` for orgs/users/roles/properties/ARI/contracts, then the **real services** for bookings; demo reset (TRUNCATE … CASCADE, then seed). Data, users and "Try this" steps exactly as §10.2.
 - Race demo (§5.8): separate connections, real `BookingService.hold`, sandbox room type.
 - Integration tests in `test/`, one file per invariant as listed in §5.9, named after the IDs (`BKG-02 concurrent holds never overbook`), on Testcontainers Postgres with the roles from `infra/postgres/init/`; concurrency tests on separate pooled connections; time-dependent tests inject a clock (don't sleep for TTLs). Plus Supertest e2e for auth, `FORBIDDEN`, idempotency replay, the `tok_timeout` retry flow and problem+json.
-- `README.md` for the app: problem, domain diagram (Mermaid), invariants table, sequence diagram for hold → confirm with `tok_timeout` retry, API docs link. Leave k6 numbers as `TBD (lead fills from infra/k6)`.
+- `test/guard-triggers.test.ts` (CONTRACT §5.1): agency sessions cannot change ARI columns; the sweeper and the release job pass both guards.
+- `README.md` for the app: a known-gaps note that a `tok_timeout` charge whose hold expires before the retry would need a void or refund (out of scope, A-27); problem, domain diagram (Mermaid), invariants table, sequence diagram for hold → confirm with `tok_timeout` retry, API docs link. Leave k6 numbers as `TBD (lead fills from infra/k6)`.
 
 ## Rules
 

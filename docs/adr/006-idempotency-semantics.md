@@ -17,4 +17,4 @@ Clients retry after timeouts. A retried POST must not create a second movement o
 ## Consequences
 
 - After `tok_timeout` (504) the retry re-runs confirm; the provider is idempotent by booking id, so there's one charge.
-- The stored body is the field-filtered response, and the hash includes the user, so a replay never leaks another role's fields.
+- The field serializer runs inside the idempotency interceptor, so the stored body is the field-filtered response, and the hash includes the user, so a replay never leaks another role's fields.

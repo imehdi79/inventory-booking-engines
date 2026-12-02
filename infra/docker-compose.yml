@@ -23,11 +23,11 @@ services:
   # inventory-api:
   #   build: { context: .., dockerfile: infra/docker/inventory-api.Dockerfile }
   #   depends_on: { postgres: { condition: service_healthy } }
-  #   ports: ['3001:3001']
+  #   ports: ['4101:4101']
   # booking-api:
   #   build: { context: .., dockerfile: infra/docker/booking-api.Dockerfile }
   #   depends_on: { postgres: { condition: service_healthy } }
-  #   ports: ['3002:3002']
+  #   ports: ['4102:4102']
 
 volumes:
   pgdata:

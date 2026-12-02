@@ -13,7 +13,7 @@ Tenant isolation enforced only by `WHERE org_id = ?` in application code fails o
 - `app_jobs` (BYPASSRLS, minimal grants) runs the sweeper, outbox relay and allotment release on a separate pool.
 - Every tenant table has `ENABLE` + `FORCE ROW LEVEL SECURITY`; policies compare with `nullif(current_setting('app.org_id', true), '')::uuid`, so a missing tenant means zero rows.
 - Each request runs in one transaction that sets `app.org_id` / `app.user_id` with `set_config(..., true)` (transaction-scoped, safe with a pool).
-- Policies, grants, triggers and SECURITY DEFINER auth lookups are hand-written, idempotent SQL applied after the Drizzle migrations.
+- Policies, grants, triggers and SECURITY DEFINER auth lookups (`SET search_path = public, pg_temp`) are hand-written, idempotent SQL applied after the Drizzle migrations.
 
 ## Consequences
 
