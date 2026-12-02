@@ -7,7 +7,9 @@ import { AppModule } from './app.module.js';
 import { bookingEnvSchema } from './config.js';
 
 /** Cloudflare Pages preview subdomains (CONTRACT section 8). */
-const PREVIEW_ORIGINS = [/^https:\/\/[a-z0-9-]+\.(inventory|booking)-engine\.pages\.dev$/];
+const PREVIEW_ORIGINS = [
+  /^https:\/\/[a-z0-9-]+\.(inventory-engine|booking-engine-xj6)\.pages\.dev$/,
+];
 
 async function bootstrap(): Promise<void> {
   const cfg = loadConfig(bookingEnvSchema);

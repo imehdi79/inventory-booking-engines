@@ -12,7 +12,7 @@ async function bootstrap(): Promise<void> {
   app.useLogger(app.get(Logger));
   app.enableCors(
     corsOptions(config.CORS_ORIGINS, [
-      /^https:\/\/[a-z0-9-]+\.(inventory|booking)-engine\.pages\.dev$/,
+      /^https:\/\/[a-z0-9-]+\.(inventory-engine|booking-engine-xj6)\.pages\.dev$/,
     ]),
   );
   mountDocs(

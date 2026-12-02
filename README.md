@@ -6,10 +6,10 @@ An open-source reference implementation of two concurrency-heavy backends in one
 
 ## Demos
 
-| App              | Web                                      | API docs                                     |
-| ---------------- | ---------------------------------------- | -------------------------------------------- |
-| Inventory Engine | https://inventory-engine.pages.dev (TBD) | https://inventory-api.mehdify.com/docs (TBD) |
-| Booking Engine   | https://booking-engine.pages.dev (TBD)   | https://booking-api.mehdify.com/docs (TBD)   |
+| App              | Web                                  | API docs                               |
+| ---------------- | ------------------------------------ | -------------------------------------- |
+| Inventory Engine | https://inventory-engine.pages.dev   | https://inventory-api.mehdify.com/docs |
+| Booking Engine   | https://booking-engine-xj6.pages.dev | https://booking-api.mehdify.com/docs   |
 
 Open the web app and pick a demo user on the "Log in as…" screen; each one says what it can and can't do, and a "Try this" panel walks through five steps. The password for every demo user is `demo-pass-2026`. Demo data resets nightly at 03:00 UTC.
 

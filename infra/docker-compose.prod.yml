@@ -45,7 +45,7 @@ services:
       JWT_SECRET: ${INVENTORY_JWT_SECRET:?set in .env.prod}
       JWT_ISSUER: inventory-api
       DEMO_MODE: 'true'
-      CORS_ORIGINS: ${CORS_ORIGINS:-https://inventory-engine.pages.dev,https://booking-engine.pages.dev,https://inventory.mehdify.com,https://booking.mehdify.com}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://inventory-engine.pages.dev,https://booking-engine-xj6.pages.dev,https://inventory.mehdify.com,https://booking.mehdify.com}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     networks: [backend, traefik]
     depends_on:
@@ -85,7 +85,7 @@ services:
       JWT_SECRET: ${BOOKING_JWT_SECRET:?set in .env.prod}
       JWT_ISSUER: booking-api
       DEMO_MODE: 'true'
-      CORS_ORIGINS: ${CORS_ORIGINS:-https://inventory-engine.pages.dev,https://booking-engine.pages.dev,https://inventory.mehdify.com,https://booking.mehdify.com}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://inventory-engine.pages.dev,https://booking-engine-xj6.pages.dev,https://inventory.mehdify.com,https://booking.mehdify.com}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       CHANNEL_WEBHOOK_URL: http://booking-api:4102/mock-channel/inbox
       CHANNEL_WEBHOOK_SECRET: ${CHANNEL_WEBHOOK_SECRET:?set in .env.prod}
@@ -115,10 +115,13 @@ services:
       DATABASE_URL_OWNER: postgres://app_owner:${APP_OWNER_PASSWORD}@postgres:5432/inventory
       DATABASE_URL: postgres://app_rw:${APP_RW_PASSWORD}@postgres:5432/inventory
       DATABASE_URL_JOBS: postgres://app_jobs:${APP_JOBS_PASSWORD}@postgres:5432/inventory
+      JWT_SECRET: ${INVENTORY_JWT_SECRET:?set in .env.prod}
+      JWT_ISSUER: inventory-api
     entrypoint: ['sh', '-c']
     command:
       - |
-        echo '0 3 * * * cd /app/apps/inventory-api && node dist/demo/reset.js >/proc/1/fd/1 2>&1' > /etc/crontabs/root
+        env | grep -E '^(NODE_ENV|DEMO_MODE|DATABASE_URL|JWT_|CHANNEL_|MOCK_|CORS_|TZ)' > /etc/reset.env && chmod 600 /etc/reset.env
+        echo '0 3 * * * cd /app/apps/inventory-api && node --env-file=/etc/reset.env dist/demo/reset.js >/proc/1/fd/1 2>&1' > /etc/crontabs/root
         exec crond -f -l 8
     healthcheck: { disable: true }
     networks: [backend]
@@ -136,10 +139,15 @@ services:
       DATABASE_URL_OWNER: postgres://app_owner:${APP_OWNER_PASSWORD}@postgres:5432/booking
       DATABASE_URL: postgres://app_rw:${APP_RW_PASSWORD}@postgres:5432/booking
       DATABASE_URL_JOBS: postgres://app_jobs:${APP_JOBS_PASSWORD}@postgres:5432/booking
+      JWT_SECRET: ${BOOKING_JWT_SECRET:?set in .env.prod}
+      JWT_ISSUER: booking-api
+      CHANNEL_WEBHOOK_URL: http://booking-api:4102/mock-channel/inbox
+      CHANNEL_WEBHOOK_SECRET: ${CHANNEL_WEBHOOK_SECRET:?set in .env.prod}
     entrypoint: ['sh', '-c']
     command:
       - |
-        echo '0 3 * * * cd /app/apps/booking-api && node dist/demo/reset.js >/proc/1/fd/1 2>&1' > /etc/crontabs/root
+        env | grep -E '^(NODE_ENV|DEMO_MODE|DATABASE_URL|JWT_|CHANNEL_|MOCK_|CORS_|TZ)' > /etc/reset.env && chmod 600 /etc/reset.env
+        echo '0 3 * * * cd /app/apps/booking-api && node --env-file=/etc/reset.env dist/demo/reset.js >/proc/1/fd/1 2>&1' > /etc/crontabs/root
         exec crond -f -l 8
     healthcheck: { disable: true }
     networks: [backend]
