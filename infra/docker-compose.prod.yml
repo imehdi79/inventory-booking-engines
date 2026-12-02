@@ -121,7 +121,7 @@ services:
     command:
       - |
         env | grep -E '^(NODE_ENV|DEMO_MODE|DATABASE_URL|JWT_|CHANNEL_|MOCK_|CORS_|TZ)' > /etc/reset.env && chmod 600 /etc/reset.env
-        echo '0 3 * * * cd /app/apps/inventory-api && node --env-file=/etc/reset.env dist/demo/reset.js >/proc/1/fd/1 2>&1' > /etc/crontabs/root
+        echo '0 3 * * * cd /app/apps/inventory-api && /usr/local/bin/node --env-file=/etc/reset.env dist/demo/reset.js >/proc/1/fd/1 2>&1' > /etc/crontabs/root
         exec crond -f -l 8
     healthcheck: { disable: true }
     networks: [backend]
@@ -147,7 +147,7 @@ services:
     command:
       - |
         env | grep -E '^(NODE_ENV|DEMO_MODE|DATABASE_URL|JWT_|CHANNEL_|MOCK_|CORS_|TZ)' > /etc/reset.env && chmod 600 /etc/reset.env
-        echo '0 3 * * * cd /app/apps/booking-api && node --env-file=/etc/reset.env dist/demo/reset.js >/proc/1/fd/1 2>&1' > /etc/crontabs/root
+        echo '0 3 * * * cd /app/apps/booking-api && /usr/local/bin/node --env-file=/etc/reset.env dist/demo/reset.js >/proc/1/fd/1 2>&1' > /etc/crontabs/root
         exec crond -f -l 8
     healthcheck: { disable: true }
     networks: [backend]
