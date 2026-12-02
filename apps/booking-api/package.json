@@ -16,6 +16,7 @@
     "demo:reset": "node --env-file-if-exists=.env dist/demo/reset.js"
   },
   "devDependencies": {
+    "@nestjs/testing": "^12.6.3",
     "@repo/config": "workspace:*",
     "@swc/core": "^1.16.22",
     "@testcontainers/postgresql": "^12.2.2",
