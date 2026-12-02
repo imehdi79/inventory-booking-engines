@@ -7,6 +7,7 @@ test-results
 .env
 .env.*
 !.env.example
+!*.example
 !.env.production
 !.env.development
 .wrangler
